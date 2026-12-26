@@ -1,4 +1,4 @@
-# Household & Group Financial Management System
+# Budgeting Made Simple
 
 A zero-cost, cloud-native **double-entry accounting and group expense management system** built on **Google Sheets** and **Google Apps Script**, featuring a mobile-first 4-tab Web App UI.
 
