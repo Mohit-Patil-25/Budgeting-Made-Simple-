@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base target="_top">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --ink: #0f172a;
+      --mute: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --primary-ink: #ffffff;
+      --good: #059669;
+      --good-soft: #ecfdf5;
+      --bad: #e11d48;
+      --bad-soft: #fff1f2;
+      --radius: 16px;
+      --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #090d16;
+        --surface: #111827;
+        --surface-2: #1f2937;
+        --ink: #f8fafc;
+        --mute: #94a3b8;
+        --border: #1e293b;
+        --primary: #6366f1;
+        --primary-soft: rgba(99, 102, 241, 0.15);
+        --primary-ink: #ffffff;
+        --good: #10b981;
+        --good-soft: rgba(16, 185, 129, 0.15);
+        --bad: #f43f5e;
+        --bad-soft: rgba(244, 63, 94, 0.15);
+        --shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-variant-numeric: tabular-nums;
+      padding-bottom: 96px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(248, 250, 252, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    @media (prefers-color-scheme: dark) {
+      .topbar { background: rgba(9, 13, 22, 0.85); }
+    }
+    .topbar-inner {
+      max-width: 920px; margin: 0 auto; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-dot {
+      width: 32px; height: 32px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #8b5cf6);
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 16px;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand small { display: block; font-size: 11px; color: var(--mute); }
+
+    .container { max-width: 920px; margin: 0 auto; padding: 16px; }
+    .view { display: none; animation: fadeIn 0.18s ease-out; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Floating Bottom Dock */
+    .dock-wrap {
+      position: fixed; left: 0; right: 0; bottom: 14px; z-index: 50;
+      display: flex; justify-content: center; padding: 0 14px; pointer-events: none;
+    }
+    .dock {
+      pointer-events: auto;
+      display: flex; gap: 4px; padding: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; box-shadow: var(--shadow);
+    }
+    .dock button {
+      border: 0; background: transparent; color: var(--mute);
+      padding: 8px 16px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.15s;
+    }
+    .dock button.on { background: var(--primary); color: var(--primary-ink); }
+
+    /* Cards & Surfaces */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--mute); margin: 0 0 10px;
+    }
+
+    /* Pills & Templates */
+    .scroll-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+    .scroll-row::-webkit-scrollbar { display: none; }
+    .pill {
+      flex: none; border: 1px solid var(--border); background: var(--surface);
+      color: var(--ink); padding: 7px 14px; border-radius: 999px;
+      font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .pill.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .pill.tpl { background: var(--primary-soft); border-color: transparent; color: var(--primary); }
+
+    /* Hero Amount Input */
+    .hero-amt {
+      display: flex; align-items: baseline; gap: 8px;
+      padding: 12px 14px; background: var(--surface-2);
+      border-radius: 12px; margin-bottom: 14px;
+    }
+    .hero-amt span { font-size: 24px; font-weight: 700; color: var(--mute); }
+    .hero-amt input {
+      border: 0; background: transparent; font-size: 34px; font-weight: 800;
+      letter-spacing: -0.03em; color: var(--ink); width: 100%; outline: 0; padding: 0;
+    }
+
+    /* Form Controls */
+    label { display: block; font-size: 11px; font-weight: 600; color: var(--mute); margin: 12px 0 5px; }
+    label:first-child { margin-top: 0; }
+    input, select {
+      width: 100%; padding: 10px 12px; font: inherit; color: var(--ink);
+      background: var(--surface-2); border: 1px solid transparent;
+      border-radius: 10px; min-height: 42px; transition: 0.15s;
+    }
+    input:focus, select:focus { outline: 0; border-color: var(--primary); background: var(--surface); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hide { display: none !important; }
+
+    /* Split People */
+    .people { display: grid; gap: 8px; margin-top: 6px; }
+    .pp {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+      border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: 0.15s;
+    }
+    .pp.on { background: var(--primary-soft); border-color: var(--primary); }
+    .pp input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; }
+    .pp b { flex: 1; font-weight: 600; font-size: 13px; }
+    .pp input[type=number] { width: 88px; padding: 6px 8px; min-height: 34px; background: var(--surface); border: 1px solid var(--border); }
+    .hint { font-size: 12px; color: var(--mute); margin-top: 8px; }
+    .hint.bad { color: var(--bad); }
+    .hint.good { color: var(--good); }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%; padding: 14px; border: 0; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #6366f1);
+      color: #fff; font: inherit; font-size: 15px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+    }
+    .btn-primary:disabled { opacity: 0.6; }
+    .btn-sm {
+      padding: 6px 12px; font-size: 12px; font-weight: 600; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); cursor: pointer;
+    }
+    .btn-sm.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-sm.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+
+    /* KPI Grid */
+    .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 14px; border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    .kpi small { font-size: 11px; color: var(--mute); font-weight: 600; }
+    .kpi b { display: block; font-size: 20px; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
+    .kpi b.good { color: var(--good); }
+    .kpi b.bad { color: var(--bad); }
+
+    .list-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 11px 0; border-bottom: 1px solid var(--border); gap: 10px;
+    }
+    .list-row:last-child { border-bottom: 0; }
+    .meta { font-size: 12px; color: var(--mute); }
+
+    #toast {
+      position: fixed; left: 16px; right: 16px; bottom: 82px; max-width: 420px; margin: 0 auto;
+      padding: 12px 16px; border-radius: 12px; color: #fff; font-size: 13px; font-weight: 600;
+      text-align: center; z-index: 60; box-shadow: var(--shadow);
+    }
+    #toast.ok { background: var(--good); }
+    #toast.err { background: var(--bad); }
+
+    @media (min-width: 640px) {
+      .kpis { grid-template-columns: repeat(3, 1fr); }
+      .people { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-dot">₹</div>
+        <div>
+          <h1 id="pageTitle">New Transaction</h1>
+          <small id="pageSub">Household Finance</small>
+        </div>
+      </div>
+      <button class="btn-sm primary hide" id="pdfBtn" onclick="downloadPdf()">Export PDF</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- VIEW 1: ADD -->
+    <section id="v-add" class="view active">
+      <div class="scroll-row" id="templates">
+        <button type="button" class="pill tpl" onclick="applyTpl('Petrol', 500, 'Transportation', 'Petrol')">⛽ Petrol ₹500</button>
+        <button type="button" class="pill tpl" onclick="applyTpl('Groceries', 0, 'Food', 'Groceries')">🛒 Groceries</button>
+        <button type="button" class="pill tpl" onclick="applyTpl('Room rent', 0, 'Accommodation', 'Room rent')">🏠 Room Rent</button>
+        <button type="button" class="pill tpl" onclick="applyTpl('Dinner', 0, 'Food', 'Restaurant')">🍽️ Dinner</button>
+      </div>
+
+      <div class="scroll-row" id="types"></div>
+
+      <div class="card">
+        <div class="hero-amt"><span>₹</span><input id="amount" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+        <div class="grid-2">
+          <div><label>Date</label><input id="date" type="date"></div>
+          <div><label>Description</label><input id="description" placeholder="What was this for?"></div>
+        </div>
+      </div>
+
+      <div class="card" data-s="exp">
+        <p class="section-title">Category & Split</p>
+        <div class="grid-2">
+          <div><label>Category</label><select id="category"></select></div>
+          <div><label>Subcategory</label><select id="subcategory"></select></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Paid by</label><select id="paidBy"></select></div>
+          <div><label>Split method</label><select id="splitMethod"><option>Equal</option><option>Percent</option><option>Ratio</option><option>Custom</option></select></div>
+        </div>
+        <label>Participants <span style="font-weight:400">(leave empty for household only)</span></label>
+        <div class="people" id="parts"></div>
+        <div class="hint" id="splitHint"></div>
+      </div>
+
+      <div class="card">
+        <p class="section-title">Account & Person</p>
+        <div data-s="acct"><label id="acctL">Account</label><select id="account"></select></div>
+        <div data-s="to"><label>To account</label><select id="toAccount"></select></div>
+        <div data-s="person"><label id="personL">Person</label><input id="person" list="names" autocomplete="off"><datalist id="names"></datalist></div>
+        <div data-s="link"><label id="linkL">Linked to</label><select id="linked"></select><div class="hint" id="linkHint"></div></div>
+        <div data-s="due"><label>Due date (optional)</label><input id="due" type="date"></div>
+      </div>
+
+      <div class="card">
+        <details>
+          <summary style="cursor:pointer;font-weight:600;color:var(--primary)">More details & Receipt</summary>
+          <div class="grid-2">
+            <div><label>Payment app</label><select id="method"><option>PhonePe</option><option>Google Pay</option><option>Slice</option><option>Cash</option><option>Other</option></select></div>
+            <div><label>Merchant</label><input id="merchant"></div>
+          </div>
+          <div class="grid-2">
+            <div><label>Reference no.</label><input id="ref"></div>
+            <div><label>Notes</label><input id="notes"></div>
+          </div>
+          <label>Receipt / Bill Photo</label>
+          <input id="receiptFile" type="file" accept="image/*" onchange="handleReceipt(this)">
+          <div class="hint" id="receiptStatus"></div>
+        </details>
+      </div>
+
+      <button class="btn-primary" id="save">Save Transaction</button>
+    </section>
+
+    <!-- VIEW 2: DASHBOARD -->
+    <section id="v-dash" class="view">
+      <div class="kpis" id="kpiGrid"></div>
+      <div class="card">
+        <p class="section-title">Account Balances</p>
+        <div id="acctList"></div>
+      </div>
+      <div class="card">
+        <div class="grid-2" style="margin-bottom:10px">
+          <input id="fMonth" type="month" onchange="loadDash()">
+          <input id="fQuery" placeholder="Search merchant, note..." oninput="loadDash()">
+        </div>
+        <p class="section-title">Recent Transactions</p>
+        <div id="txnList"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: PENDING -->
+    <section id="v-pend" class="view">
+      <div class="card">
+        <p class="section-title">Imported Transactions Awaiting Approval</p>
+        <div id="pendList"><div class="hint">Loading...</div></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: LEDGERS -->
+    <section id="v-ledg" class="view">
+      <div class="card">
+        <p class="section-title">Smart Settlement Plan</p>
+        <div id="settlePlan"></div>
+      </div>
+      <div class="card">
+        <p class="section-title">People Balances</p>
+        <div id="peopleLedgers"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="dock-wrap">
+    <nav class="dock">
+      <button class="on" onclick="switchTab('add', this)">➕ Add</button>
+      <button onclick="switchTab('dash', this)">📊 Dashboard</button>
+      <button onclick="switchTab('pend', this)">📥 Pending</button>
+      <button onclick="switchTab('ledg', this)">🤝 Ledgers</button>
+    </nav>
+  </div>
+
+  <div id="toast" class="hide"></div>
+
+  <script>
+    const $ = id => document.getElementById(id), qa = s => [...document.querySelectorAll(s)];
+    const SHOW = {
+      'Expense': 'exp acct', 'Income': 'acct person', 'Account transfer': 'acct to',
+      'Loan given': 'acct person due', 'Loan received': 'acct person due',
+      'Repayment received': 'acct person link', 'Repayment made': 'acct person link',
+      'Reimbursement': 'acct person', 'Refund': 'acct link', 'Adjustment': 'acct'
+    };
+    const LBL = {
+      'Account transfer': { acct: 'From account' },
+      'Income': { acct: 'Receiving account', person: 'Source' },
+      'Loan given': { acct: 'From account', person: 'Lent to' },
+      'Loan received': { acct: 'Into account', person: 'Borrowed from' },
+      'Repayment received': { acct: 'Into account', person: 'From person', link: 'Against loan (optional)' },
+      'Repayment made': { acct: 'From account', person: 'To person', link: 'Against loan (optional)' },
+      'Reimbursement': { acct: 'Into account', person: 'From person' },
+      'Refund': { acct: 'Into account', link: 'Original expense' }
+    };
+
+    let L = { types: [], accounts: [], people: [], house: [], cats: [] };
+    let type = 'Expense', links = { loans: [], expenses: [] }, receiptUrl = '';
+
+    function toast(msg, ok) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.className = ok ? 'ok' : 'err';
+      setTimeout(() => t.className = 'hide', 3500);
+    }
+
+    function switchTab(tab, btn) {
+      qa('.view').forEach(v => v.classList.remove('active'));
+      $('v-' + tab).classList.add('active');
+      qa('.dock button').forEach(b => b.classList.remove('on'));
+      if (btn) btn.classList.add('on');
+      const titles = { add: 'New Transaction', dash: 'Dashboard', pend: 'Pending Review', ledg: 'People & Settlements' };
+      $('pageTitle').textContent = titles[tab];
+      $('pdfBtn').classList.toggle('hide', tab !== 'dash');
+      if (tab === 'dash') loadDash();
+      if (tab === 'pend') loadPending();
+      if (tab === 'ledg') loadLedgers();
+    }
+
+    function applyTpl(desc, amt, cat, sub) {
+      setType('Expense');
+      $('description').value = desc;
+      if (amt) $('amount').value = amt;
+      $('category').value = cat;
+      fillSub();
+      $('subcategory').value = sub;
+      toast('Template applied: ' + desc, true);
+    }
+
+    function handleReceipt(input) {
+      const file = input.files[0];
+      if (!file) return;
+      $('receiptStatus').textContent = 'Uploading to Drive...';
+      const reader = new FileReader();
+      reader.onload = e => {
+        google.script.run.withSuccessHandler(res => {
+          if (res.ok) {
+            receiptUrl = res.data.url;
+            $('receiptStatus').textContent = 'Uploaded: ' + res.data.name;
+          } else {
+            $('receiptStatus').textContent = 'Upload failed: ' + res.error;
+          }
+        }).uploadReceipt(e.target.result, file.name, file.type);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setType(t) {
+      type = t;
+      qa('#types button').forEach(b => b.classList.toggle('on', b.textContent === t));
+      const vis = (SHOW[t] || '').split(' '), m = LBL[t] || {};
+      qa('[data-s]').forEach(el => el.classList.toggle('hide', !vis.includes(el.dataset.s)));
+      $('acctL').textContent = m.acct || 'Account';
+      $('personL').textContent = m.person || 'Person';
+      $('linkL').textContent = m.link || 'Linked to';
+      fillLinks();
+    }
+
+    function fillSub() {
+      const c = $('category').value;
+      $('subcategory').innerHTML = L.cats.filter(r => r[0] === c).map(r => `<option>${r[1]}</option>`).join('');
+    }
+
+    function fillLinks() {
+      const sel = $('linked');
+      let opts = [];
+      if (type === 'Refund') {
+        opts = links.expenses.map(e => ({ v: e.id, t: `${e.date} · ₹${e.amount} · ${e.desc}` }));
+      } else if (/^Repayment/.test(type)) {
+        const want = type === 'Repayment received' ? 'Loan given' : 'Loan received';
+        opts = links.loans.filter(l => l.type === want && (!$('person').value || l.person === $('person').value))
+          .map(l => ({ v: l.id, t: `${l.person} · ₹${l.remaining} left` }));
+      }
+      sel.innerHTML = (type === 'Refund' ? '<option value="">Select expense...</option>' : '<option value="">General balance</option>') +
+        opts.map(o => `<option value="${o.v}">${o.t}</option>`).join('');
+    }
+
+    function refreshSplit() {
+      const m = $('splitMethod').value, tot = Number($('amount').value) || 0;
+      const rows = qa('.pp');
+      let sum = 0, cnt = 0;
+      rows.forEach(r => {
+        const on = r.querySelector('input[type=checkbox]').checked;
+        const inp = r.querySelector('input[type=number]');
+        r.classList.toggle('on', on);
+        inp.classList.toggle('hide', !on || m === 'Equal');
+        if (on) { cnt++; sum += Number(inp.value) || 0; }
+      });
+      const h = $('splitHint');
+      if (!cnt) { h.textContent = 'Household own expense'; h.className = 'hint'; return; }
+      if (m === 'Equal') { h.textContent = `₹${(tot / cnt).toFixed(2)} each (${cnt} people)`; h.className = 'hint good'; }
+      else if (m === 'Percent') { h.textContent = `Total: ${sum}% (must be 100%)`; h.className = Math.abs(sum - 100) < 0.01 ? 'hint good' : 'hint bad'; }
+      else if (m === 'Custom') { h.textContent = `Total: ₹${sum.toFixed(2)} / ₹${tot.toFixed(2)}`; h.className = Math.abs(sum - tot) < 0.01 ? 'hint good' : 'hint bad'; }
+      else { h.textContent = `Ratio total: ${sum}`; h.className = sum > 0 ? 'hint good' : 'hint bad'; }
+    }
+
+    function init(data) {
+      L = data;
+      $('date').value = new Date().toISOString().slice(0, 10);
+      $('fMonth').value = new Date().toISOString().slice(0, 7);
+      $('types').innerHTML = L.types.map(t => `<button type="button" class="pill" onclick="setType('${t}')">${t}</button>`).join('');
+      const cats = [...new Set(L.cats.map(r => r[0]))];
+      $('category').innerHTML = cats.map(c => `<option>${c}</option>`).join('');
+      $('category').onchange = fillSub;
+      fillSub();
+      const accts = L.accounts.map(a => `<option>${a}</option>`).join('');
+      $('account').innerHTML = accts;
+      $('toAccount').innerHTML = accts;
+      $('paidBy').innerHTML = L.people.map(p => `<option>${p}</option>`).join('');
+      $('names').innerHTML = L.people.map(p => `<option value="${p}">`).join('');
+      $('parts').innerHTML = L.people.map(p =>
+        `<div class="pp"><input type="checkbox" onchange="refreshSplit()"><b>${p}</b><input type="number" step="0.01" placeholder="0" class="hide" oninput="refreshSplit()"></div>`
+      ).join('');
+      setType('Expense');
+      google.script.run.withSuccessHandler(d => { links = d; fillLinks(); }).getLinkables();
+    }
+
+    $('amount').oninput = refreshSplit;
+    $('splitMethod').onchange = refreshSplit;
+    $('person').oninput = fillLinks;
+
+    $('save').onclick = () => {
+      const parts = qa('.pp').filter(r => r.querySelector('input[type=checkbox]').checked)
+        .map(r => ({ name: r.querySelector('b').textContent, v: Number(r.querySelector('input[type=number]').value) || 0 }));
+      const notesVal = $('notes').value + (receiptUrl ? ' [Receipt: ' + receiptUrl + ']' : '');
+      const payload = {
+        type, date: $('date').value, amount: $('amount').value, description: $('description').value,
+        category: $('category').value, subcategory: $('subcategory').value, paidBy: $('paidBy').value,
+        splitMethod: $('splitMethod').value, participants: parts, account: $('account').value,
+        toAccount: $('toAccount').value, person: $('person').value, linked: $('linked').value,
+        due: $('due').value, method: $('method').value, merchant: $('merchant').value,
+        ref: $('ref').value, notes: notesVal
+      };
+      $('save').disabled = true;
+      google.script.run.withSuccessHandler(id => {
+        $('save').disabled = false;
+        toast('Saved ' + id, true);
+        $('amount').value = ''; $('description').value = ''; $('notes').value = ''; receiptUrl = ''; $('receiptStatus').textContent = '';
+        qa('.pp input[type=checkbox]').forEach(c => c.checked = false);
+        refreshSplit();
+      }).withFailureHandler(e => {
+        $('save').disabled = false;
+        toast(e.message || e, false);
+      }).createTransaction(payload);
+    };
+
+    function loadDash() {
+      const filters = { month: $('fMonth').value, query: $('fQuery').value };
+      google.script.run.withSuccessHandler(res => {
+        if (!res.ok) return toast(res.error, false);
+        const d = res.data, k = d.kpis;
+        $('kpiGrid').innerHTML = `
+          <div class="kpi"><small>Total Balance</small><b>₹${k.totalBalance.toFixed(0)}</b></div>
+          <div class="kpi"><small>Monthly Spend</small><b>₹${k.monthlySpend.toFixed(0)}</b></div>
+          <div class="kpi"><small>Left to Collect</small><b class="good">₹${k.totalToCollect.toFixed(0)}</b></div>
+          <div class="kpi"><small>Left to Give</small><b class="bad">₹${k.totalToGive.toFixed(0)}</b></div>
+          <div class="kpi"><small>Rem. Budget</small><b>₹${k.remainingBudget.toFixed(0)}</b></div>
+          <div class="kpi"><small>Net Position</small><b>₹${k.netFinancialPosition.toFixed(0)}</b></div>
+        `;
+        $('acctList').innerHTML = d.accountBalances.map(a =>
+          `<div class="list-row"><span>${a.name}</span><b>₹${a.balance.toFixed(2)}</b></div>`
+        ).join('');
+        $('txnList').innerHTML = d.transactions.length ? d.transactions.map(t =>
+          `<div class="list-row"><div><b>${t.description}</b><div class="meta">${t.date} · ${t.type} · ${t.account}</div></div><b>₹${t.amount.toFixed(0)}</b></div>`
+        ).join('') : '<div class="hint">No matching transactions</div>';
+      }).getDashboardData(filters);
+    }
+
+    function loadPending() {
+      google.script.run.withSuccessHandler(res => {
+        if (!res.ok) return toast(res.error, false);
+        $('pendList').innerHTML = res.data.length ? res.data.map(p => `
+          <div class="list-row">
+            <div><b>${p.merchant || 'Unknown'} — ₹${p.amount}</b><div class="meta">${p.date} · ${p.account} · ${p.dupStatus || 'New'}</div></div>
+            <div style="display:flex;gap:6px">
+              <button class="btn-sm primary" onclick="resolvePend(${p.row},'APPROVE')">Approve</button>
+              <button class="btn-sm bad" onclick="resolvePend(${p.row},'REJECT')">Reject</button>
+            </div>
+          </div>
+        `).join('') : '<div class="hint">All caught up! No pending items.</div>';
+      }).getPendingItems();
+    }
+
+    function resolvePend(row, action) {
+      google.script.run.withSuccessHandler(res => {
+        if (!res.ok) return toast(res.error, false);
+        toast('Item ' + res.data.status, true);
+        loadPending();
+      }).resolvePendingItem(row, action, {});
+    }
+
+    function loadLedgers() {
+      google.script.run.withSuccessHandler(res => {
+        if (!res.ok) return toast(res.error, false);
+        const d = res.data;
+        $('settlePlan').innerHTML = d.settlements.length ? d.settlements.map(s =>
+          `<div class="list-row"><span><b>${s.from}</b> → <b>${s.to}</b></span><b>₹${s.amount.toFixed(2)}</b></div>`
+        ).join('') : '<div class="hint">Everyone is settled!</div>';
+
+        $('peopleLedgers').innerHTML = d.people.map(p => {
+          const txt = p.net > 0 ? `Owes us ₹${p.net.toFixed(2)}` : p.net < 0 ? `We owe ₹${Math.abs(p.net).toFixed(2)}` : 'Settled';
+          const msg = `Hi ${p.name}, quick reminder: your net balance in our shared ledger is ₹${Math.abs(p.net).toFixed(2)} (${p.net > 0 ? 'to pay' : 'to receive'}).`;
+          return `<div class="list-row">
+            <div><b>${p.name}</b><div class="meta">${txt}</div></div>
+            <div style="display:flex;gap:6px">
+              ${p.net > 0 ? `<button class="btn-sm" onclick="copyMsg('${msg.replace(/'/g, "\\'")}')">Copy Reminder</button>` : ''}
+              ${Math.abs(p.net) >= 0.01 ? `<button class="btn-sm primary" onclick="settleUp('${p.name}',${Math.abs(p.net).toFixed(2)},${p.net > 0})">Settle</button>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+      }).getLedgersData();
+    }
+
+    function copyMsg(msg) {
+      navigator.clipboard.writeText(msg).then(() => toast('Reminder copied for WhatsApp!', true));
+    }
+
+    function settleUp(name, amt, isReceiving) {
+      switchTab('add', qa('.dock button')[0]);
+      setType(isReceiving ? 'Repayment received' : 'Repayment made');
+      $('person').value = name;
+      $('amount').value = amt;
+      fillLinks();
+    }
+
+    function downloadPdf() {
+      toast('Generating PDF...', true);
+      google.script.run.withSuccessHandler(res => {
+        if (!res.ok) return toast(res.error, false);
+        const a = document.createElement('a');
+        a.href = 'data:application/pdf;base64,' + res.data.base64;
+        a.download = res.data.filename;
+        a.click();
+      }).exportMonthlyPdf($('fMonth').value);
+    }
+
+    google.script.run.withSuccessHandler(init).getLists();
+  </script>
+</body>
+</html>
